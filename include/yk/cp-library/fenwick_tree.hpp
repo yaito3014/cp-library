@@ -90,14 +90,14 @@ public:
   }
 
   // prefix_sum(r) is prefix_sum(l) followed by the range, so the inverse is combined on the left.
-  [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_difference_of_prefixes_)
+  [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_difference_of_prefixes_<>)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::group>::value
   {
     YK_CP_LIBRARY_HARDENED_PRECONDITION(l <= r && r <= size());
     return std::invoke(op_, yk::cats::inverse(op_, prefix_sum(l)), prefix_sum(r));
   }
 
-  [[nodiscard]] constexpr T get(size_type i) const noexcept(nothrow_difference_of_prefixes_)
+  [[nodiscard]] constexpr T get(size_type i) const noexcept(nothrow_difference_of_prefixes_<>)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::group>::value
   {
     YK_CP_LIBRARY_HARDENED_PRECONDITION(i < size());
@@ -137,7 +137,7 @@ public:
     }
   }
 
-  constexpr void set(size_type i, T const& value) noexcept(nothrow_replace_element_)
+  constexpr void set(size_type i, T const& value) noexcept(nothrow_replace_element_<>)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::commutative_group>::value
   {
     YK_CP_LIBRARY_HARDENED_PRECONDITION(i < size());
@@ -180,6 +180,9 @@ private:
   static constexpr bool nothrow_return_local_ = std::is_nothrow_move_constructible_v<T> && std::is_nothrow_destructible_v<T>;
 
   // op_(inverse(op_, prefix_sum(l)), prefix_sum(r)) in range_sum.
+  // A template, so that the initializer is instantiated only when used ([temp.inst]): MSVC instantiates a static data
+  // member's initializer with the class, where the class is incomplete and the operation may lack an inverse.
+  template<class = void>
   static constexpr bool nothrow_difference_of_prefixes_ = noexcept(std::invoke(
       std::declval<Op const&>(), yk::cats::inverse(std::declval<Op const&>(), std::declval<fenwick_tree const&>().prefix_sum(0)),
       std::declval<fenwick_tree const&>().prefix_sum(0)
@@ -200,7 +203,8 @@ private:
   static constexpr bool nothrow_append_to_node_ =
       noexcept(std::declval<Container&>()[0] = std::invoke(std::declval<Op&>(), std::declval<Container&>()[0], std::declval<T const&>()));
 
-  // apply(i, op_(inverse(op_, get(i)), value)) in set.
+  // apply(i, op_(inverse(op_, get(i)), value)) in set. A template for the same reason as nothrow_difference_of_prefixes_.
+  template<class = void>
   static constexpr bool nothrow_replace_element_ = noexcept(std::declval<fenwick_tree&>().apply(
       0, std::invoke(std::declval<Op&>(), yk::cats::inverse(std::declval<Op&>(), std::declval<fenwick_tree const&>().get(0)), std::declval<T const&>())
   ));
