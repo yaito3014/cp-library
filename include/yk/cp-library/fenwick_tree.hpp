@@ -1,6 +1,7 @@
 #ifndef YK_CP_LIBRARY_FENWICK_TREE_HPP
 #define YK_CP_LIBRARY_FENWICK_TREE_HPP
 
+#include <yk/cp-library/detail/core.hpp>
 #include <yk/cp-library/detail/hardening.hpp>
 
 #include <yk/cats.hpp>
@@ -18,16 +19,6 @@
 #include <cstddef>
 
 namespace yk::cp_library {
-
-namespace detail {
-
-// What qualifies as an input iterator for a container's (first, last) constructor ([container.reqmts]):
-// iterator_traits takes a declared category, or falls back to the structural Cpp17InputIterator check ([iterator.traits]).
-template<class I>
-concept qualifies_as_input_iterator = requires { typename std::iterator_traits<I>::iterator_category; }
-                                      && std::derived_from<typename std::iterator_traits<I>::iterator_category, std::input_iterator_tag>;
-
-}  // namespace detail
 
 // Container's size() must not throw, so that the hardened preconditions, which call it, leave every noexcept-specifier
 // the same whether or not hardening is enabled.
