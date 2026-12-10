@@ -40,8 +40,8 @@ public:
   {
   }
 
-  // Every parameter after il has a default argument, as an initializer-list constructor requires ([dcl.init.list]),
-  // so container arguments take the overload below.
+  // A parameter pack has no default argument, so container arguments take the overload below: an initializer-list
+  // constructor's other parameters must all have one ([dcl.init.list]).
   constexpr fenwick_tree(std::initializer_list<T> il, Op op = {}) noexcept(
       nothrow_take_op_ && std::is_nothrow_constructible_v<Container, std::initializer_list<T>&> && nothrow_build_
   )
