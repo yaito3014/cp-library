@@ -73,6 +73,15 @@ concept has_set = requires(Tree& t, typename Tree::value_type const& value) { t.
 template<class T, class Op>
 concept fenwick_tree_instantiable = requires { typename yk::cp_library::fenwick_tree<T, Op>; };
 
+template<class Container>
+concept accepted_as_container = requires { typename yk::cp_library::fenwick_tree<int, std::plus<int>, Container>; };
+
+// Never throws, but its size() is not declared noexcept.
+struct vector_with_potentially_throwing_size : fixed_capacity_vector<int> {
+  using fixed_capacity_vector<int>::fixed_capacity_vector;
+  constexpr std::size_t size() const { return count; }
+};
+
 struct concatenation {
   std::string operator()(std::string const& a, std::string const& b) const { return a + b; }
   std::string query(yk::cats::identity_element_t<std::string>) const { return {}; }
@@ -378,6 +387,13 @@ TEST_CASE("fenwick_tree range_sum and get over a non-commutative group fold in o
     }
     for (std::size_t i = 0; i < n; ++i) CHECK(tree.get(i) == values[i]);
   }
+}
+
+TEST_CASE("fenwick_tree requires a container whose size() cannot throw")
+{
+  STATIC_CHECK(accepted_as_container<std::vector<int>>);
+  STATIC_CHECK(accepted_as_container<fixed_capacity_vector<int>>);
+  STATIC_CHECK_FALSE(accepted_as_container<vector_with_potentially_throwing_size>);
 }
 
 TEST_CASE("fenwick_tree apply and set are noexcept exactly when what they perform is")
