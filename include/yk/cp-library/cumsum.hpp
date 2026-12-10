@@ -2,6 +2,7 @@
 #define YK_CP_LIBRARY_CUMSUM_HPP
 
 #include <yk/cp-library/detail/core.hpp>
+#include <yk/cp-library/detail/hardening.hpp>
 
 #include <yk/cats.hpp>
 
@@ -17,8 +18,10 @@
 
 namespace yk::cp_library {
 
+// Container's size() must not throw, so that the hardened preconditions, which call it, leave every noexcept-specifier
+// the same whether or not hardening is enabled.
 template<class T, class Op = std::plus<T>, class Container = std::vector<T>>
-  requires yk::cats::satisfies<Op, T, yk::cats::structures::semigroup>::value
+  requires yk::cats::satisfies<Op, T, yk::cats::structures::semigroup>::value && (noexcept(std::declval<Container const&>().size()))
 class cumsum {
 public:
   using value_type = T;
@@ -55,6 +58,7 @@ public:
   // Without an identity element, an empty prefix has no value, so r must be positive.
   [[nodiscard]] constexpr T prefix_sum(size_type r) const noexcept(nothrow_read_prefix_ && (!has_identity_ || nothrow_identity_))
   {
+    YK_CP_LIBRARY_HARDENED_PRECONDITION((has_identity_ || r > 0) && r <= c.size());
     if constexpr (has_identity_) {
       if (r == 0) return yk::cats::identity_element<T>(op_);
     }
@@ -65,6 +69,7 @@ public:
   [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_difference_of_prefixes_)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::group>::value
   {
+    YK_CP_LIBRARY_HARDENED_PRECONDITION(l <= r && r <= c.size());
     return std::invoke(op_, yk::cats::inverse(op_, prefix_sum(l)), prefix_sum(r));
   }
 

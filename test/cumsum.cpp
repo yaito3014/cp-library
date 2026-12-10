@@ -46,8 +46,17 @@ struct fixed_capacity_vector {
   constexpr T const& operator[](std::size_t i) const noexcept { return elements[i]; }
 };
 
+// Never throws, but its size() is not declared noexcept.
+struct vector_with_potentially_throwing_size : fixed_capacity_vector<int> {
+  using fixed_capacity_vector<int>::fixed_capacity_vector;
+  constexpr std::size_t size() const { return count; }
+};
+
 template<class Sums>
 concept has_range_sum = requires(Sums const& s) { s.range_sum(0, 0); };
+
+template<class Container>
+concept accepted_as_container = requires { typename yk::cp_library::cumsum<int, std::plus<int>, Container>; };
 
 struct concatenation {
   std::string operator()(std::string const& a, std::string const& b) const { return a + b; }
@@ -219,6 +228,13 @@ TEST_CASE("cumsum range_sum requires a group, and folds in order over a non-comm
       }
     }
   }
+}
+
+TEST_CASE("cumsum requires a container whose size() cannot throw")
+{
+  STATIC_CHECK(accepted_as_container<std::vector<int>>);
+  STATIC_CHECK(accepted_as_container<fixed_capacity_vector<int>>);
+  STATIC_CHECK_FALSE(accepted_as_container<vector_with_potentially_throwing_size>);
 }
 
 TEST_CASE("cumsum queries are noexcept exactly when what they perform is")
