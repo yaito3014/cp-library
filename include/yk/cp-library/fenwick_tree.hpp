@@ -23,7 +23,7 @@ namespace yk::cp_library {
 // Container's size() must not throw, so that the hardened preconditions, which call it, leave every noexcept-specifier
 // the same whether or not hardening is enabled.
 template<class T, class Op = std::plus<T>, class Container = std::vector<T>>
-  requires yk::cats::satisfies<Op, T, yk::cats::structures::monoid>::value && (noexcept(std::declval<Container const&>().size()))
+  requires yk::cats::satisfies<Op, T, yk::cats::structures::monoid>::value && detail::has_nothrow_size<Container>
 class fenwick_tree {
 public:
   using value_type = T;
@@ -114,8 +114,8 @@ public:
   {
     size_type r = 0;
     T acc = yk::cats::identity_element<T>(op_);
-    for (size_type step = std::bit_floor(c.size()); step > 0; step >>= 1) {
-      if (r + step > c.size()) continue;
+    for (size_type step = std::bit_floor(size()); step > 0; step >>= 1) {
+      if (r + step > size()) continue;
       // r is a multiple of 2 * step here, so node r + step covers exactly (r, r + step].
       // Direct-initialized, which is what nothrow_combine_into_new_ models.
       T next(std::invoke(op_, acc, c[r + step - 1]));

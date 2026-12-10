@@ -21,7 +21,7 @@ namespace yk::cp_library {
 // Container's size() must not throw, so that the hardened preconditions, which call it, leave every noexcept-specifier
 // the same whether or not hardening is enabled.
 template<class T, class Op = std::plus<T>, class Container = std::vector<T>>
-  requires yk::cats::satisfies<Op, T, yk::cats::structures::semigroup>::value && (noexcept(std::declval<Container const&>().size()))
+  requires yk::cats::satisfies<Op, T, yk::cats::structures::semigroup>::value && detail::has_nothrow_size<Container>
 class cumsum {
 public:
   using value_type = T;
