@@ -1,5 +1,5 @@
-#ifndef YK_CP_LIBRAY_DETAIL_CORE_HPP
-#define YK_CP_LIBRAY_DETAIL_CORE_HPP
+#ifndef YK_CP_LIBRARY_DETAIL_CORE_HPP
+#define YK_CP_LIBRARY_DETAIL_CORE_HPP
 
 #include <concepts>
 #include <iterator>
@@ -14,4 +14,4 @@ concept qualifies_as_input_iterator = requires { typename std::iterator_traits<I
 
 }  // namespace yk::cp_library::detail
 
-#endif  // YK_CP_LIBRAY_DETAIL_CORE_HPP
+#endif  // YK_CP_LIBRARY_DETAIL_CORE_HPP
