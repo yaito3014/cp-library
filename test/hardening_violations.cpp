@@ -7,6 +7,7 @@
 #include <yk/cats.hpp>
 
 #include <cstddef>
+#include <cstdlib>
 #include <functional>
 #include <initializer_list>
 #include <string_view>
@@ -107,6 +108,10 @@ int run_cumsum(std::string_view name)
 // Takes the case as "<data structure>.<case>".
 int main(int argc, char** argv)
 {
+#ifdef _WIN32
+  // An abort otherwise shows a message box or files an error report, which stalls an unattended run.
+  _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+#endif
   if (argc != 2) return 2;
   std::string_view const name = argv[1];
   std::size_t const dot = name.find('.');

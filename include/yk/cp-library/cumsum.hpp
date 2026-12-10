@@ -66,7 +66,7 @@ public:
   }
 
   // prefix_sum(r) is prefix_sum(l) followed by the range, so the inverse is combined on the left.
-  [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_difference_of_prefixes_)
+  [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_difference_of_prefixes_<>)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::group>::value
   {
     YK_CP_LIBRARY_HARDENED_PRECONDITION(l <= r && r <= c.size());
@@ -99,6 +99,9 @@ private:
       noexcept(std::declval<Container const&>()[0]) && std::is_nothrow_convertible_v<decltype(std::declval<Container const&>()[0]), T>;
 
   // op_(inverse(op_, prefix_sum(l)), prefix_sum(r)) in range_sum.
+  // A template, so that the initializer is instantiated only when used ([temp.inst]): MSVC instantiates a static data
+  // member's initializer with the class, where the class is incomplete and the operation may lack an inverse.
+  template<class = void>
   static constexpr bool nothrow_difference_of_prefixes_ = noexcept(std::invoke(
       std::declval<Op const&>(), yk::cats::inverse(std::declval<Op const&>(), std::declval<cumsum const&>().prefix_sum(0)),
       std::declval<cumsum const&>().prefix_sum(0)

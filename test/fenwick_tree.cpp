@@ -47,10 +47,12 @@ struct fixed_capacity_vector {
 
   constexpr fixed_capacity_vector(std::initializer_list<T> il) noexcept : fixed_capacity_vector(il.begin(), il.end()) {}
 
+#ifdef __cpp_lib_ranges_to_container
   template<class R>
   constexpr fixed_capacity_vector(std::from_range_t, R&& r) noexcept : fixed_capacity_vector(std::ranges::begin(r), std::ranges::end(r))
   {
   }
+#endif
 
   constexpr std::size_t size() const noexcept { return count; }
   constexpr bool empty() const noexcept { return count == 0; }
@@ -168,7 +170,9 @@ TEST_CASE("fenwick_tree")
   yk::cp_library::fenwick_tree foo{3, 1, 4, 1, 5};
   std::vector vec{3, 1, 4, 1, 5};
   yk::cp_library::fenwick_tree bar(vec.begin(), vec.end());
+#ifdef __cpp_lib_containers_ranges
   yk::cp_library::fenwick_tree baz(std::from_range, vec);
+#endif
 }
 
 TEST_CASE("fenwick_tree prefix_sum folds the half-open prefix")
@@ -176,11 +180,15 @@ TEST_CASE("fenwick_tree prefix_sum folds the half-open prefix")
   for (std::size_t n = 0; n <= max_size; ++n) {
     auto const values = make_values(n);
     yk::cp_library::fenwick_tree const from_iterators(values.begin(), values.end());
+#ifdef __cpp_lib_containers_ranges
     yk::cp_library::fenwick_tree const from_range(std::from_range, values);
+#endif
     for (std::size_t r = 0; r <= n; ++r) {
       int const expected = std::accumulate(values.begin(), values.begin() + r, 0);
       CHECK(from_iterators.prefix_sum(r) == expected);
+#ifdef __cpp_lib_containers_ranges
       CHECK(from_range.prefix_sum(r) == expected);
+#endif
     }
   }
 }
@@ -247,7 +255,7 @@ TEST_CASE("fenwick_tree apply combines the value into one element")
 {
   for (std::size_t n = 1; n <= max_size; ++n) {
     auto values = make_values(n);
-    yk::cp_library::fenwick_tree tree(std::from_range, values);
+    yk::cp_library::fenwick_tree tree(values.begin(), values.end());
     for (std::size_t i = 0; i < n; ++i) {
       int const delta = static_cast<int>(i) * 3 - 4;
       tree.apply(i, delta);
@@ -263,7 +271,7 @@ TEST_CASE("fenwick_tree range_sum folds the half-open range")
 {
   for (std::size_t n = 0; n <= max_size; ++n) {
     auto const values = make_values(n);
-    yk::cp_library::fenwick_tree const tree(std::from_range, values);
+    yk::cp_library::fenwick_tree const tree(values.begin(), values.end());
     for (std::size_t l = 0; l <= n; ++l) {
       for (std::size_t r = l; r <= n; ++r) {
         CHECK(tree.range_sum(l, r) == std::accumulate(values.begin() + l, values.begin() + r, 0));
@@ -276,7 +284,7 @@ TEST_CASE("fenwick_tree get returns one element")
 {
   for (std::size_t n = 0; n <= max_size; ++n) {
     auto const values = make_values(n);
-    yk::cp_library::fenwick_tree const tree(std::from_range, values);
+    yk::cp_library::fenwick_tree const tree(values.begin(), values.end());
     for (std::size_t i = 0; i < n; ++i) CHECK(tree.get(i) == values[i]);
   }
 }
@@ -285,7 +293,7 @@ TEST_CASE("fenwick_tree set replaces one element")
 {
   for (std::size_t n = 1; n <= max_size; ++n) {
     auto values = make_values(n);
-    yk::cp_library::fenwick_tree tree(std::from_range, values);
+    yk::cp_library::fenwick_tree tree(values.begin(), values.end());
     for (std::size_t i = 0; i < n; ++i) {
       int const value = static_cast<int>(i) * 3 - 4;
       tree.set(i, value);
@@ -304,7 +312,7 @@ TEST_CASE("fenwick_tree max_right finds the longest prefix satisfying a monotone
     // Nonnegative values with zeros, so prefix sums are nondecreasing and have flat runs.
     std::vector<int> values(n);
     for (std::size_t i = 0; i < n; ++i) values[i] = static_cast<int>(i * 7 % 4);
-    yk::cp_library::fenwick_tree const tree(std::from_range, values);
+    yk::cp_library::fenwick_tree const tree(values.begin(), values.end());
     CHECK(tree.size() == n);
 
     int const total = std::accumulate(values.begin(), values.end(), 0);
@@ -323,7 +331,7 @@ TEST_CASE("fenwick_tree folds prefixes in array order")
   for (std::size_t n = 0; n <= max_size; ++n) {
     std::vector<std::string> values(n);
     for (std::size_t i = 0; i < n; ++i) values[i] = letters.substr(i, 1);
-    yk::cp_library::fenwick_tree<std::string, concatenation> const tree(std::from_range, values);
+    yk::cp_library::fenwick_tree<std::string, concatenation> const tree(values.begin(), values.end());
     for (std::size_t r = 0; r <= n; ++r) CHECK(tree.prefix_sum(r) == letters.substr(0, r));
     CHECK(tree.max_right([&](std::string const& s) { return letters.starts_with(s); }) == n);
   }
@@ -340,7 +348,7 @@ TEST_CASE("fenwick_tree over a monoid without inverses")
   STATIC_CHECK_FALSE(has_set<tree_type>);
 
   std::vector values{2, 3, 1, 2, 3, 1, 2};
-  tree_type tree(std::from_range, values);
+  tree_type tree(values.begin(), values.end());
   for (std::size_t r = 0; r <= values.size(); ++r) {
     CHECK(tree.prefix_sum(r) == std::accumulate(values.begin(), values.begin() + r, 1, std::multiplies<int>{}));
   }
@@ -378,7 +386,7 @@ TEST_CASE("fenwick_tree range_sum and get over a non-commutative group fold in o
   for (std::size_t n = 0; n <= max_size; ++n) {
     std::vector<permutation> values(n);
     for (std::size_t i = 0; i < n; ++i) values[i] = permutations[(i * 5 + 1) % permutations.size()];
-    tree_type const tree(std::from_range, values);
+    tree_type const tree(values.begin(), values.end());
     for (std::size_t l = 0; l <= n; ++l) {
       for (std::size_t r = l; r <= n; ++r) {
         permutation const expected = std::accumulate(values.begin() + l, values.begin() + r, permutation{0, 1, 2}, permutation_composition{});
@@ -456,7 +464,9 @@ TEST_CASE("fenwick_tree queries are noexcept exactly when what they perform is")
 
 TEST_CASE("fenwick_tree constructors are noexcept exactly when what they perform is")
 {
+#ifdef __cpp_lib_ranges_to_container
   using array_range = std::array<int, 3> const&;
+#endif
 
   STATIC_CHECK_FALSE(std::is_nothrow_constructible_v<yk::cp_library::fenwick_tree<int>, std::size_t>);
   STATIC_CHECK_FALSE(std::is_nothrow_constructible_v<yk::cp_library::fenwick_tree<int>, std::initializer_list<int>>);
@@ -465,14 +475,18 @@ TEST_CASE("fenwick_tree constructors are noexcept exactly when what they perform
   STATIC_CHECK(std::is_nothrow_constructible_v<nothrow_tree, std::size_t>);
   STATIC_CHECK(std::is_nothrow_constructible_v<nothrow_tree, std::initializer_list<int>>);
   STATIC_CHECK(std::is_nothrow_constructible_v<nothrow_tree, int const*, int const*>);
+#ifdef __cpp_lib_ranges_to_container
   STATIC_CHECK(std::is_nothrow_constructible_v<nothrow_tree, std::from_range_t, array_range>);
+#endif
 
   // Building the tree combines elements, but filling it with identity elements does not.
   using throwing_call_tree = yk::cp_library::fenwick_tree<int, plus_with_noexcept<false>, fixed_capacity_vector<int>>;
   STATIC_CHECK(std::is_nothrow_constructible_v<throwing_call_tree, std::size_t>);
   STATIC_CHECK_FALSE(std::is_nothrow_constructible_v<throwing_call_tree, std::initializer_list<int>>);
   STATIC_CHECK_FALSE(std::is_nothrow_constructible_v<throwing_call_tree, int const*, int const*>);
+#ifdef __cpp_lib_ranges_to_container
   STATIC_CHECK_FALSE(std::is_nothrow_constructible_v<throwing_call_tree, std::from_range_t, array_range>);
+#endif
 
   using throwing_identity_tree = yk::cp_library::fenwick_tree<int, plus_with_noexcept<true, false>, fixed_capacity_vector<int>>;
   STATIC_CHECK_FALSE(std::is_nothrow_constructible_v<throwing_identity_tree, std::size_t>);
@@ -483,8 +497,10 @@ TEST_CASE("fenwick_tree constructors are noexcept exactly when what they perform
   STATIC_CHECK_FALSE(std::is_nothrow_constructible_v<throwing_op_move_tree, std::initializer_list<int>>);
 
   std::array const values{3, 1, 4};
+#ifdef __cpp_lib_ranges_to_container
   nothrow_tree const tree(std::from_range, values);
   CHECK(tree.prefix_sum(3) == 8);
+#endif
   CHECK(nothrow_tree{3, 1, 4}.prefix_sum(2) == 4);
   CHECK(nothrow_tree(values.begin(), values.end()).prefix_sum(1) == 3);
   CHECK(nothrow_tree(3).prefix_sum(3) == 0);
@@ -494,7 +510,7 @@ TEST_CASE("fenwick_tree is usable in constant expressions")
 {
   STATIC_CHECK([] {
     std::array const values{3, 1, 4, 1, 5};
-    yk::cp_library::fenwick_tree tree(std::from_range, values);
+    yk::cp_library::fenwick_tree tree(values.begin(), values.end());
     tree.apply(1, 2);
     return tree.prefix_sum(0) == 0 && tree.prefix_sum(3) == 10 && tree.prefix_sum(5) == 16;
   }());
