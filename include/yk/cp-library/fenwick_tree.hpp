@@ -63,6 +63,7 @@ public:
     build();
   }
 
+#ifdef __cpp_lib_ranges_to_container
   template<std::ranges::input_range R, class... Args>
   constexpr fenwick_tree(std::from_range_t fr, R&& r, Op op = {}, Args&&... args) noexcept(
       nothrow_take_op_ && std::is_nothrow_constructible_v<Container, std::from_range_t&, R, Args...> && nothrow_build_
@@ -71,6 +72,7 @@ public:
   {
     build();
   }
+#endif
 
   [[nodiscard]] constexpr size_type size() const noexcept { return c.size(); }
 
@@ -220,8 +222,10 @@ protected:
 template<detail::qualifies_as_input_iterator InputIterator, class Op = std::plus<typename std::iterator_traits<InputIterator>::value_type>, class... Args>
 fenwick_tree(InputIterator, InputIterator, Op = {}, Args&&...) -> fenwick_tree<typename std::iterator_traits<InputIterator>::value_type, Op>;
 
+#ifdef __cpp_lib_ranges_to_container
 template<std::ranges::input_range R, class Op = std::plus<std::ranges::range_value_t<R>>, class... Args>
 fenwick_tree(std::from_range_t, R&&, Op = {}, Args&&...) -> fenwick_tree<std::ranges::range_value_t<R>, Op>;
+#endif
 
 }  // namespace yk::cp_library
 
