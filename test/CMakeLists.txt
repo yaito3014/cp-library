@@ -6,6 +6,7 @@ macro(yk_cp_library_add_test test_name)
   add_test(NAME "test_${test_name}" COMMAND "test_${test_name}")
 endmacro()
 
+yk_cp_library_add_test(cumsum)
 yk_cp_library_add_test(fenwick_tree)
 
 yk_cp_library_add_test(hardening_disabled)
