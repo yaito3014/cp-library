@@ -1,6 +1,8 @@
 #ifndef YK_CP_LIBRARY_FENWICK_TREE_HPP
 #define YK_CP_LIBRARY_FENWICK_TREE_HPP
 
+#include <yk/cp-library/detail/hardening.hpp>
+
 #include <yk/cats.hpp>
 
 #include <bit>
@@ -81,8 +83,9 @@ public:
 
   [[nodiscard]] constexpr bool empty() const noexcept(nothrow_empty_) { return c.empty(); }
 
-  [[nodiscard]] constexpr T prefix_sum(size_type r) const noexcept(nothrow_identity_ && nothrow_prepend_to_local_ && nothrow_return_local_)
+  [[nodiscard]] constexpr T prefix_sum(size_type r) const noexcept(nothrow_size_ && nothrow_identity_ && nothrow_prepend_to_local_ && nothrow_return_local_)
   {
+    YK_CP_LIBRARY_HARDENED_PRECONDITION(r <= size());
     T result = yk::cats::identity_element<T>(op_);
     for (; r > 0; r -= least_significant_bit(r)) {
       // Nodes are visited right to left, so each one is combined on the left.
@@ -92,15 +95,17 @@ public:
   }
 
   // prefix_sum(r) is prefix_sum(l) followed by the range, so the inverse is combined on the left.
-  [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_difference_of_prefixes_)
+  [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_size_ && nothrow_difference_of_prefixes_)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::group>::value
   {
+    YK_CP_LIBRARY_HARDENED_PRECONDITION(l <= r && r <= size());
     return std::invoke(op_, yk::cats::inverse(op_, prefix_sum(l)), prefix_sum(r));
   }
 
-  [[nodiscard]] constexpr T get(size_type i) const noexcept(nothrow_difference_of_prefixes_)
+  [[nodiscard]] constexpr T get(size_type i) const noexcept(nothrow_size_ && nothrow_difference_of_prefixes_)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::group>::value
   {
+    YK_CP_LIBRARY_HARDENED_PRECONDITION(i < size());
     return range_sum(i, i + 1);
   }
 
@@ -131,14 +136,16 @@ public:
   constexpr void apply(size_type i, T const& value) noexcept(nothrow_size_ && nothrow_append_to_node_)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::commutative_monoid>::value
   {
+    YK_CP_LIBRARY_HARDENED_PRECONDITION(i < size());
     for (size_type k = i + 1; k <= size(); k += least_significant_bit(k)) {
       c[k - 1] = std::invoke(op_, c[k - 1], value);
     }
   }
 
-  constexpr void set(size_type i, T const& value) noexcept(nothrow_replace_element_)
+  constexpr void set(size_type i, T const& value) noexcept(nothrow_size_ && nothrow_replace_element_)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::commutative_group>::value
   {
+    YK_CP_LIBRARY_HARDENED_PRECONDITION(i < size());
     apply(i, std::invoke(op_, yk::cats::inverse(op_, get(i)), value));
   }
 
@@ -167,6 +174,8 @@ private:
   static constexpr bool nothrow_fill_ =
       noexcept(Container(std::declval<size_type&>(), yk::cats::identity_element<T>(std::declval<Op&>()), std::declval<Args>()...));
 
+  // size(), which hardened preconditions call too. Counted whether or not hardening is enabled, so that the
+  // noexcept-specifiers do not depend on it.
   static constexpr bool nothrow_size_ = noexcept(std::declval<Container const&>().size());
   static constexpr bool nothrow_empty_ = noexcept(std::declval<Container const&>().empty());
   static constexpr bool nothrow_identity_ = yk::cats::is_nothrow_identity_element<Op, T>::value;
