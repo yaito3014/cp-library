@@ -15,11 +15,19 @@ target_compile_definitions(test_hardening_disabled PRIVATE YK_CP_LIBRARY_HARDENE
 add_executable(test_hardening_violations hardening_violations.cpp)
 target_link_libraries(test_hardening_violations PRIVATE yk::cp-library)
 target_compile_definitions(test_hardening_violations PRIVATE YK_CP_LIBRARY_HARDENED=1)
-add_test(NAME test_hardening_boundaries COMMAND test_hardening_violations boundaries)
+foreach(structure IN ITEMS fenwick_tree)
+  add_test(NAME "test_hardening_boundaries.${structure}" COMMAND test_hardening_violations "${structure}.boundaries")
+endforeach()
 foreach(
   case
   IN
-  ITEMS prefix_sum_past_end range_sum_reversed range_sum_past_end get_past_end apply_past_end set_past_end
+  ITEMS
+    fenwick_tree.prefix_sum_past_end
+    fenwick_tree.range_sum_reversed
+    fenwick_tree.range_sum_past_end
+    fenwick_tree.get_past_end
+    fenwick_tree.apply_past_end
+    fenwick_tree.set_past_end
 )
   add_test(
     NAME "test_hardening_violations.${case}"

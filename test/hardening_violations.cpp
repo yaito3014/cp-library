@@ -1,5 +1,5 @@
-// Each case violates one hardened precondition, or none for "boundaries". Hardening is forced on for this program,
-// and the container checks nothing itself, so an abort can only come from the tree's own checks.
+// Each case violates one hardened precondition, or none for the "boundaries" ones. Hardening is forced on for this
+// program, and the container checks nothing itself, so an abort can only come from the data structure's own checks.
 
 #include <yk/cp-library/fenwick_tree.hpp>
 
@@ -28,15 +28,9 @@ struct unchecked_vector {
   constexpr T const& operator[](std::size_t i) const noexcept { return elements[i]; }
 };
 
-using tree_type = yk::cp_library::fenwick_tree<int, std::plus<int>, unchecked_vector<int>>;
-
-}  // namespace
-
-int main(int argc, char** argv)
+int run_fenwick_tree(std::string_view name)
 {
-  if (argc != 2) return 2;
-  std::string_view const name = argv[1];
-  tree_type tree{3, 1, 4};
+  yk::cp_library::fenwick_tree<int, std::plus<int>, unchecked_vector<int>> tree{3, 1, 4};
   int sink = 0;
 
   if (name == "boundaries") {
@@ -63,4 +57,20 @@ int main(int argc, char** argv)
   // Reaching here means the violation went unchecked.
   static_cast<void>(sink);
   return 1;
+}
+
+}  // namespace
+
+// Takes the case as "<data structure>.<case>".
+int main(int argc, char** argv)
+{
+  if (argc != 2) return 2;
+  std::string_view const name = argv[1];
+  std::size_t const dot = name.find('.');
+  if (dot == std::string_view::npos) return 2;
+  std::string_view const structure = name.substr(0, dot);
+  std::string_view const case_name = name.substr(dot + 1);
+
+  if (structure == "fenwick_tree") return run_fenwick_tree(case_name);
+  return 2;
 }
