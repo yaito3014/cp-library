@@ -29,8 +29,10 @@ concept qualifies_as_input_iterator = requires { typename std::iterator_traits<I
 
 }  // namespace detail
 
+// Container's size() must not throw, so that the hardened preconditions, which call it, leave every noexcept-specifier
+// the same whether or not hardening is enabled.
 template<class T, class Op = std::plus<T>, class Container = std::vector<T>>
-  requires yk::cats::satisfies<Op, T, yk::cats::structures::monoid>::value
+  requires yk::cats::satisfies<Op, T, yk::cats::structures::monoid>::value && (noexcept(std::declval<Container const&>().size()))
 class fenwick_tree {
 public:
   using value_type = T;
@@ -79,11 +81,11 @@ public:
     build();
   }
 
-  [[nodiscard]] constexpr size_type size() const noexcept(nothrow_size_) { return c.size(); }
+  [[nodiscard]] constexpr size_type size() const noexcept { return c.size(); }
 
   [[nodiscard]] constexpr bool empty() const noexcept(nothrow_empty_) { return c.empty(); }
 
-  [[nodiscard]] constexpr T prefix_sum(size_type r) const noexcept(nothrow_size_ && nothrow_identity_ && nothrow_prepend_to_local_ && nothrow_return_local_)
+  [[nodiscard]] constexpr T prefix_sum(size_type r) const noexcept(nothrow_identity_ && nothrow_prepend_to_local_ && nothrow_return_local_)
   {
     YK_CP_LIBRARY_HARDENED_PRECONDITION(r <= size());
     T result = yk::cats::identity_element<T>(op_);
@@ -95,14 +97,14 @@ public:
   }
 
   // prefix_sum(r) is prefix_sum(l) followed by the range, so the inverse is combined on the left.
-  [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_size_ && nothrow_difference_of_prefixes_)
+  [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_difference_of_prefixes_)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::group>::value
   {
     YK_CP_LIBRARY_HARDENED_PRECONDITION(l <= r && r <= size());
     return std::invoke(op_, yk::cats::inverse(op_, prefix_sum(l)), prefix_sum(r));
   }
 
-  [[nodiscard]] constexpr T get(size_type i) const noexcept(nothrow_size_ && nothrow_difference_of_prefixes_)
+  [[nodiscard]] constexpr T get(size_type i) const noexcept(nothrow_difference_of_prefixes_)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::group>::value
   {
     YK_CP_LIBRARY_HARDENED_PRECONDITION(i < size());
@@ -114,7 +116,7 @@ public:
   template<class Pred>
     requires std::predicate<Pred&, T const&>
   [[nodiscard]] constexpr size_type max_right(Pred pred) const noexcept(
-      nothrow_identity_ && nothrow_size_ && nothrow_combine_into_new_ && nothrow_test_<Pred> && nothrow_replace_local_
+      nothrow_identity_ && nothrow_combine_into_new_ && nothrow_test_<Pred> && nothrow_replace_local_
   )
   {
     size_type r = 0;
@@ -133,7 +135,7 @@ public:
   }
 
   // A node covering i also covers elements after i, so value is appended past them, which is correct only if it commutes.
-  constexpr void apply(size_type i, T const& value) noexcept(nothrow_size_ && nothrow_append_to_node_)
+  constexpr void apply(size_type i, T const& value) noexcept(nothrow_append_to_node_)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::commutative_monoid>::value
   {
     YK_CP_LIBRARY_HARDENED_PRECONDITION(i < size());
@@ -142,7 +144,7 @@ public:
     }
   }
 
-  constexpr void set(size_type i, T const& value) noexcept(nothrow_size_ && nothrow_replace_element_)
+  constexpr void set(size_type i, T const& value) noexcept(nothrow_replace_element_)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::commutative_group>::value
   {
     YK_CP_LIBRARY_HARDENED_PRECONDITION(i < size());
@@ -174,9 +176,6 @@ private:
   static constexpr bool nothrow_fill_ =
       noexcept(Container(std::declval<size_type&>(), yk::cats::identity_element<T>(std::declval<Op&>()), std::declval<Args>()...));
 
-  // size(), which hardened preconditions call too. Counted whether or not hardening is enabled, so that the
-  // noexcept-specifiers do not depend on it.
-  static constexpr bool nothrow_size_ = noexcept(std::declval<Container const&>().size());
   static constexpr bool nothrow_empty_ = noexcept(std::declval<Container const&>().empty());
   static constexpr bool nothrow_identity_ = yk::cats::is_nothrow_identity_element<Op, T>::value;
 
@@ -217,7 +216,7 @@ private:
   static constexpr bool nothrow_prepend_to_node_ =
       noexcept(std::declval<Container&>()[0] = std::invoke(std::declval<Op&>(), std::declval<Container&>()[0], std::declval<Container&>()[0]));
 
-  static constexpr bool nothrow_build_ = nothrow_size_ && nothrow_prepend_to_node_;
+  static constexpr bool nothrow_build_ = nothrow_prepend_to_node_;
 
 private:
   // Declared before c: the size constructor initializes c from op_.
