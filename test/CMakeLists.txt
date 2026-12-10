@@ -7,3 +7,6 @@ macro(yk_cp_library_add_test test_name)
 endmacro()
 
 yk_cp_library_add_test(fenwick_tree)
+
+yk_cp_library_add_test(hardening_disabled)
+target_compile_definitions(test_hardening_disabled PRIVATE YK_CP_LIBRARY_HARDENED=0)
