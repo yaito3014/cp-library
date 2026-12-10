@@ -21,7 +21,7 @@ namespace yk::cp_library {
 // Container's size() must not throw, so that the hardened preconditions, which call it, leave every noexcept-specifier
 // the same whether or not hardening is enabled.
 template<class T, class Op = std::plus<T>, class Container = std::vector<T>>
-  requires yk::cats::satisfies<Op, T, yk::cats::structures::semigroup>::value && (noexcept(std::declval<Container const&>().size()))
+  requires yk::cats::satisfies<Op, T, yk::cats::structures::semigroup>::value && detail::has_nothrow_size<Container>
 class cumsum {
 public:
   using value_type = T;
@@ -55,10 +55,12 @@ public:
     build();
   }
 
+  [[nodiscard]] constexpr size_type size() const noexcept { return c.size(); }
+
   // Without an identity element, an empty prefix has no value, so r must be positive.
   [[nodiscard]] constexpr T prefix_sum(size_type r) const noexcept(nothrow_read_prefix_ && (!has_identity_ || nothrow_identity_))
   {
-    YK_CP_LIBRARY_HARDENED_PRECONDITION((has_identity_ || r > 0) && r <= c.size());
+    YK_CP_LIBRARY_HARDENED_PRECONDITION((has_identity_ || r > 0) && r <= size());
     if constexpr (has_identity_) {
       if (r == 0) return yk::cats::identity_element<T>(op_);
     }
@@ -69,7 +71,7 @@ public:
   [[nodiscard]] constexpr T range_sum(size_type l, size_type r) const noexcept(nothrow_difference_of_prefixes_<>)
     requires yk::cats::satisfies<Op, T, yk::cats::structures::group>::value
   {
-    YK_CP_LIBRARY_HARDENED_PRECONDITION(l <= r && r <= c.size());
+    YK_CP_LIBRARY_HARDENED_PRECONDITION(l <= r && r <= size());
     return std::invoke(op_, yk::cats::inverse(op_, prefix_sum(l)), prefix_sum(r));
   }
 
@@ -77,7 +79,7 @@ private:
   // Turns the elements into inclusive prefixes, each prefix combined on the left of the next element.
   constexpr void build() noexcept(nothrow_build_)
   {
-    for (size_type i = 1; i < c.size(); ++i) c[i] = std::invoke(op_, c[i - 1], c[i]);
+    for (size_type i = 1; i < size(); ++i) c[i] = std::invoke(op_, c[i - 1], c[i]);
   }
 
   // Whether each step the members above perform can throw. Each is written in the step's own constness and value
@@ -86,10 +88,9 @@ private:
   // op_(std::move(op)) in every constructor.
   static constexpr bool nothrow_take_op_ = std::is_nothrow_move_constructible_v<Op>;
 
-  // c.size() and c[i] = op_(c[i - 1], c[i]) in build.
+  // c[i] = op_(c[i - 1], c[i]) in build.
   static constexpr bool nothrow_build_ =
-      noexcept(std::declval<Container&>().size())
-      && noexcept(std::declval<Container&>()[0] = std::invoke(std::declval<Op&>(), std::declval<Container&>()[0], std::declval<Container&>()[0]));
+      noexcept(std::declval<Container&>()[0] = std::invoke(std::declval<Op&>(), std::declval<Container&>()[0], std::declval<Container&>()[0]));
 
   static constexpr bool has_identity_ = yk::cats::satisfies<Op, T, yk::cats::structures::monoid>::value;
   static constexpr bool nothrow_identity_ = yk::cats::is_nothrow_identity_element<Op, T>::value;
