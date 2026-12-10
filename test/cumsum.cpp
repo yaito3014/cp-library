@@ -166,6 +166,17 @@ TEST_CASE("cumsum deduces its type from iterators")
   STATIC_CHECK(std::is_same_v<decltype(with_op), yk::cp_library::cumsum<int, std::multiplies<int>> const>);
 }
 
+TEST_CASE("cumsum size counts the elements")
+{
+  for (std::size_t n = 0; n <= max_size; ++n) {
+    auto const values = make_values(n);
+    yk::cp_library::cumsum const sums(values.begin(), values.end());
+    CHECK(sums.size() == n);
+    STATIC_CHECK(noexcept(sums.size()));
+  }
+  STATIC_CHECK(yk::cp_library::cumsum{3, 1, 4}.size() == 3);
+}
+
 TEST_CASE("cumsum prefix_sum folds the half-open prefix")
 {
   for (std::size_t n = 0; n <= max_size; ++n) {
