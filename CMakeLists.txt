@@ -15,7 +15,7 @@ include(cmake/CPM.cmake)
 
 CPMAddPackage("gh:yaito3014/cats#main")
 
-target_link_libraries(cp-library INTERFACE yk::cats)
+target_link_libraries(cp-library INTERFACE yk_cats::yk_cats)
 
 option(YK_CP_LIBRARY_BUILD_TESTING "build tests" ${PROJECT_IS_TOP_LEVEL})
 
