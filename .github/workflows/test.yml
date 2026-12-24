@@ -25,6 +25,6 @@ on:
 
 jobs:
   test:
-    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.3.1
+    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.4.2
     with:
       cxx-versions: "[23, 26]"
